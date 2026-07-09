@@ -1,0 +1,53 @@
+<?php
+// api/instructor-stats.php
+header('Content-Type: application/json');
+header('Access-Control-Allow-Origin: *');
+session_start();
+
+if (!isset($_SESSION['user_id']) || ($_SESSION['user_role'] !== 'instructor' && $_SESSION['user_role'] !== 'admin')) {
+    echo json_encode(['success' => false, 'message' => 'Unauthorized']);
+    exit;
+}
+
+require_once '../config/database.php';
+$userId = $_SESSION['user_id'];
+
+try {
+    // Get courses count
+    $stmt = $pdo->prepare("SELECT COUNT(*) as count FROM courses WHERE instructor_id = ?");
+    $stmt->execute([$userId]);
+    $courses = $stmt->fetch()['count'] ?? 0;
+    
+    // Get students count
+    $stmt = $pdo->prepare("
+        SELECT COUNT(DISTINCT user_id) as count FROM purchases 
+        WHERE course_id IN (SELECT id FROM courses WHERE instructor_id = ?)
+    ");
+    $stmt->execute([$userId]);
+    $students = $stmt->fetch()['count'] ?? 0;
+    
+    // Get assignments count
+    $stmt = $pdo->prepare("SELECT COUNT(*) as count FROM assignments WHERE created_by = ?");
+    $stmt->execute([$userId]);
+    $assignments = $stmt->fetch()['count'] ?? 0;
+    
+    // Get pending grading
+    $stmt = $pdo->prepare("
+        SELECT COUNT(*) as count FROM submissions s 
+        JOIN assignments a ON s.assignment_id = a.id 
+        WHERE a.created_by = ? AND s.grade IS NULL
+    ");
+    $stmt->execute([$userId]);
+    $pending = $stmt->fetch()['count'] ?? 0;
+    
+    echo json_encode([
+        'success' => true,
+        'courses' => $courses,
+        'students' => $students,
+        'assignments' => $assignments,
+        'pending' => $pending
+    ]);
+} catch(PDOException $e) {
+    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+}
+?>

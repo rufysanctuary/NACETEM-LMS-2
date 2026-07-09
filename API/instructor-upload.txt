@@ -1,0 +1,52 @@
+<?php
+// api/instructor-upload.php
+header('Content-Type: application/json');
+header('Access-Control-Allow-Origin: *');
+session_start();
+
+if (!isset($_SESSION['user_id']) || ($_SESSION['user_role'] !== 'instructor' && $_SESSION['user_role'] !== 'admin')) {
+    echo json_encode(['success' => false, 'message' => 'Unauthorized']);
+    exit;
+}
+
+require_once '../config/database.php';
+
+$courseId = $_POST['course_id'] ?? 0;
+$title = $_POST['title'] ?? '';
+$description = $_POST['description'] ?? '';
+$url = $_POST['url'] ?? '';
+$userId = $_SESSION['user_id'];
+
+try {
+    // If URL is provided, use it; otherwise handle file upload
+    $videoUrl = $url;
+    
+    if (isset($_FILES['video_file']) && $_FILES['video_file']['error'] === UPLOAD_ERR_OK) {
+        $uploadDir = '../videos/';
+        if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
+        
+        $fileName = time() . '_' . basename($_FILES['video_file']['name']);
+        $uploadPath = $uploadDir . $fileName;
+        
+        if (move_uploaded_file($_FILES['video_file']['tmp_name'], $uploadPath)) {
+            $videoUrl = '/nacetem-lms/videos/' . $fileName;
+        }
+    }
+    
+    if (empty($videoUrl)) {
+        echo json_encode(['success' => false, 'message' => 'No video URL or file provided']);
+        exit;
+    }
+    
+    $stmt = $pdo->prepare("
+        INSERT INTO course_videos (course_id, title, description, url, uploaded_by, created_at) 
+        VALUES (?, ?, ?, ?, ?, NOW())
+    ");
+    $stmt->execute([$courseId, $title, $description, $videoUrl, $userId]);
+    
+    echo json_encode(['success' => true, 'message' => 'Video uploaded successfully']);
+    
+} catch(PDOException $e) {
+    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+}
+?>
