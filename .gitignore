@@ -1,0 +1,44 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# PHP dependencies
+vendor/
+
+# User uploads
+uploads/
+storage/uploads/
+public/uploads/
+
+# Logs and cache
+logs/
+*.log
+cache/
+tmp/
+temp/
+storage/logs/
+storage/framework/cache/
+storage/framework/sessions/
+storage/framework/views/
+
+# Local configuration containing passwords
+config.local.php
+database.local.php
+db.local.php
+
+# Editor files
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Backups and database exports
+*.sql
+*.zip
+*.tar
+*.gz
+backups/
+database-exports/
